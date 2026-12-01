@@ -1,0 +1,54 @@
+name: CRUD Docker CI-CD
+
+on:
+  push:
+    branches:
+      - docker-cicd
+
+jobs:
+  build-and-deploy:
+    runs-on: [self-hosted, linux, x64, crudapp]
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar Node.js
+        run: |
+          node --version
+          npm --version
+
+      - name: Instalar dependencias backend
+        run: npm ci --no-audit --no-fund
+
+      - name: Instalar dependencias frontend
+        working-directory: front/react-jwt-auth
+        run: npm ci --no-audit --no-fund --legacy-peer-deps
+
+      - name: Compilar frontend
+        working-directory: front/react-jwt-auth
+        env:
+          NODE_OPTIONS: --openssl-legacy-provider
+        run: npm run build
+
+      - name: Validar Docker Compose
+        run: docker compose config
+
+      - name: Construir y desplegar contenedores
+        run: docker compose up -d --build
+
+      - name: Verificar frontend
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/ > /dev/null; then
+              echo "Frontend funcionando correctamente"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Error: frontend no responde"
+          docker compose logs
+          exit 1
+
+      - name: Mostrar contenedores
+        run: docker compose ps

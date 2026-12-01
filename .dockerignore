@@ -1,0 +1,8 @@
+node_modules
+.git
+.github
+.env
+npm-debug.log
+coverage
+front/react-jwt-auth/node_modules
+front/react-jwt-auth/build
